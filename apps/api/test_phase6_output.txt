@@ -1,0 +1,78 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.2.2, pluggy-1.6.0 -- /var/www/html/AI_AUDITING/backend/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /var/www/html/AI_AUDITING/backend
+plugins: asyncio-0.23.7, anyio-4.12.1
+asyncio: mode=strict
+collecting ... collected 7 items
+
+tests/test_phase6_api.py::test_health_endpoint PASSED
+tests/test_phase6_api.py::test_upload_requires_three_files PASSED
+tests/test_phase6_api.py::test_upload_returns_session_id Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 110376.42it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 188508.04it/s]
+PASSED
+tests/test_phase6_api.py::test_status_endpoint_returns_processing Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 38926.26it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 115307.33it/s]
+PASSED
+tests/test_phase6_api.py::test_status_404_for_unknown_session PASSED
+tests/test_phase6_api.py::test_get_rules_for_company PASSED
+tests/test_phase6_api.py::test_report_404_before_pipeline PASSED
+
+=============================== warnings summary ===============================
+venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284
+venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.7/migration/
+    warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+
+../../../../../usr/lib/python3.10/abc.py:106
+  /usr/lib/python3.10/abc.py:106: DeprecationWarning: Use `ConversionResult` instead.
+    cls = super().__new__(mcls, name, bases, namespace, **kwargs)
+
+tests/test_phase6_api.py::test_health_endpoint
+tests/test_phase6_api.py::test_upload_requires_three_files
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_404_for_unknown_session
+tests/test_phase6_api.py::test_get_rules_for_company
+tests/test_phase6_api.py::test_report_404_before_pipeline
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/httpx/_client.py:1426: DeprecationWarning: The 'app' shortcut is now deprecated. Use the explicit style 'transport=ASGITransport(app=...)' instead.
+    warnings.warn(message, DeprecationWarning)
+
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/easyocr/detection.py:81: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    torch.quantization.quantize_dynamic(net, dtype=torch.qint8, inplace=True)
+
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/torch/ao/quantization/quantize.py:570: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    convert(model, mapping, inplace=True)
+
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/easyocr/recognition.py:177: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    torch.quantization.quantize_dynamic(model, dtype=torch.qint8, inplace=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 7 passed, 22 warnings in 9.96s ========================

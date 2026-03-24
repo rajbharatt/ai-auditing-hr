@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.2.2, pluggy-1.6.0 -- /var/www/html/AI_AUDITING/backend/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /var/www/html/AI_AUDITING/backend
+plugins: asyncio-0.23.7, anyio-4.12.1
+asyncio: mode=strict
+collecting ... collected 15 items
+
+tests/test_phase4_audit.py::test_audit_returns_results_for_all_employees   Total audit results: 9
+PASSED
+tests/test_phase4_audit.py::test_missing_employee_in_pf_fails   E002 PF result: Employee E002 not found in PF challan
+PASSED
+tests/test_phase4_audit.py::test_correct_pf_percentage_passes PASSED
+tests/test_phase4_audit.py::test_excessive_deductions_fails   E003 net check: FAIL — 10000/30000 = 33%, below 50% threshold
+PASSED
+tests/test_phase4_audit.py::test_no_employees_returns_error PASSED
+tests/test_phase4_audit.py::test_all_rules_evaluated_per_employee   E001 rules evaluated: ['pf_12_percent', 'emp_in_pf_challan', 'gross_vs_net_check']
+PASSED
+tests/test_phase4_audit.py::test_audit_results_have_required_fields PASSED
+tests/test_phase5_report.py::test_aggregation_total_employees PASSED
+tests/test_phase5_report.py::test_aggregation_status_counts FAILED
+tests/test_phase5_report.py::test_aggregation_clean_employees PASSED
+tests/test_phase5_report.py::test_aggregation_employees_with_issues_sorted   Issues order: ['E002', 'E003']
+PASSED
+tests/test_phase5_report.py::test_aggregation_issue_content PASSED
+tests/test_phase5_report.py::test_report_writer_generates_summary 
+  Report preview:
+  HR Audit Summary for January 2024. This audit reviewed 3 employees. Out of 9 rule evaluations, 7 passed, 2 failed, and 1 triggered a warning. Critical issues were identified for employees E002 and E00...
+PASSED
+tests/test_phase5_report.py::test_report_writer_mentions_failures PASSED
+tests/test_phase5_report.py::test_report_writer_handles_empty_results PASSED
+
+=================================== FAILURES ===================================
+________________________ test_aggregation_status_counts ________________________
+
+    def test_aggregation_status_counts():
+        state = _build_state(SAMPLE_AUDIT_RESULTS)
+        result = aggregate_node(state)
+        agg = result["_aggregated"]
+>       assert agg["pass_count"] == 7, f"Expected 7 PASS, got {agg['pass_count']}"
+E       AssertionError: Expected 7 PASS, got 6
+E       assert 6 == 7
+
+tests/test_phase5_report.py:59: AssertionError
+=============================== warnings summary ===============================
+venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.7/migration/
+    warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase5_report.py::test_aggregation_status_counts - Assertio...
+=================== 1 failed, 14 passed, 1 warning in 0.52s ====================

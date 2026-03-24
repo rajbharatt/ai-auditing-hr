@@ -1,0 +1,62 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.2.2, pluggy-1.6.0 -- /var/www/html/AI_AUDITING/backend/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /var/www/html/AI_AUDITING/backend
+plugins: asyncio-0.23.7, anyio-4.12.1
+asyncio: mode=strict
+collecting ... collected 3 items
+
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 33189.35it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 149796.57it/s]
+  salary_rows: 2
+  pf_rows: 1
+  receipt_rows: 1
+PASSED
+tests/test_phase3_orchestrator.py::test_join_completes_before_audit   doc_upload_ids: {'salary_sheet': 10, 'pf_challan': 11, 'payment_receipt': 12}
+PASSED
+tests/test_phase3_orchestrator.py::test_missing_doc_type_adds_warning   Warnings: ['WARNING: No PF challan data — PF rules will be skipped', 'WARNING: No payment receipt data — date rules will be skipped']
+PASSED
+
+=============================== warnings summary ===============================
+../../../../../usr/lib/python3.10/abc.py:106
+  /usr/lib/python3.10/abc.py:106: DeprecationWarning: Use `ConversionResult` instead.
+    cls = super().__new__(mcls, name, bases, namespace, **kwargs)
+
+venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.7/migration/
+    warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/easyocr/detection.py:81: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    torch.quantization.quantize_dynamic(net, dtype=torch.qint8, inplace=True)
+
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/torch/ao/quantization/quantize.py:570: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    convert(model, mapping, inplace=True)
+
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/easyocr/recognition.py:177: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    torch.quantization.quantize_dynamic(model, dtype=torch.qint8, inplace=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 3 passed, 10 warnings in 7.42s ========================

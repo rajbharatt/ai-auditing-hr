@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.2.2, pluggy-1.6.0 -- /var/www/html/AI_AUDITING/backend/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /var/www/html/AI_AUDITING/backend
+plugins: asyncio-0.23.7, anyio-4.12.1
+asyncio: mode=strict
+collecting ... collected 7 items
+
+tests/test_phase1_db.py::test_create_company PASSED
+tests/test_phase1_db.py::test_get_company_by_code PASSED
+tests/test_phase1_db.py::test_rules_repo_returns_only_active PASSED
+tests/test_phase1_db.py::test_rules_update_active_flag PASSED
+tests/test_phase1_db.py::test_upload_session_grouping PASSED
+tests/test_phase1_db.py::test_upload_status_update PASSED
+tests/test_phase1_db.py::test_bulk_create PASSED
+
+============================== 7 passed in 0.24s ===============================

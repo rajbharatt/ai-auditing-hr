@@ -1,0 +1,344 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.2.2, pluggy-1.6.0 -- /var/www/html/AI_AUDITING/backend/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /var/www/html/AI_AUDITING/backend
+plugins: asyncio-0.23.7, anyio-4.12.1
+asyncio: mode=strict
+collecting ... collected 38 items
+
+tests/test_phase1_db.py::test_create_company PASSED
+tests/test_phase1_db.py::test_get_company_by_code PASSED
+tests/test_phase1_db.py::test_rules_repo_returns_only_active PASSED
+tests/test_phase1_db.py::test_rules_update_active_flag PASSED
+tests/test_phase1_db.py::test_upload_session_grouping PASSED
+tests/test_phase1_db.py::test_upload_status_update PASSED
+tests/test_phase1_db.py::test_bulk_create PASSED
+tests/test_phase2_doc_agent.py::test_excel_salary_sheet_fast_path   Extracted 2 salary rows
+  Schema: ['emp_id', 'emp_name', 'gross_salary', 'net_salary', 'basic_salary', 'deductions', 'month_year']
+PASSED
+tests/test_phase2_doc_agent.py::test_pdf_pf_challan_llm_path Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 161319.38it/s]
+  Extracted 1 PF challan rows
+PASSED
+tests/test_phase2_doc_agent.py::test_pdf_payment_receipt Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 30421.06it/s]
+  Receipt rows: [{'challan_no': 'C123', 'amount_paid': 5000.0}]
+PASSED
+tests/test_phase2_doc_agent.py::test_unsupported_file_type_fails_gracefully   Error message: Unsupported file extension: .zip. Supported: pdf, docx, xlsx, xls, csv, png, jpg, jpeg, tiff
+PASSED
+tests/test_phase2_doc_agent.py::test_extracted_rows_have_required_fields PASSED
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 51781.53it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 29051.46it/s]
+  salary_rows: 2
+  pf_rows: 1
+  receipt_rows: 1
+PASSED
+tests/test_phase3_orchestrator.py::test_join_completes_before_audit   doc_upload_ids: {'salary_sheet': 10, 'pf_challan': 11, 'payment_receipt': 12}
+PASSED
+tests/test_phase3_orchestrator.py::test_missing_doc_type_adds_warning   Warnings: ['WARNING: No PF challan data — PF rules will be skipped', 'WARNING: No payment receipt data — date rules will be skipped']
+PASSED
+tests/test_phase4_audit.py::test_audit_returns_results_for_all_employees   Total audit results: 9
+PASSED
+tests/test_phase4_audit.py::test_missing_employee_in_pf_fails   E002 PF result: Employee E002 not found in PF challan
+PASSED
+tests/test_phase4_audit.py::test_correct_pf_percentage_passes PASSED
+tests/test_phase4_audit.py::test_excessive_deductions_fails   E003 net check: FAIL — 10000/30000 = 33%, below 50% threshold
+PASSED
+tests/test_phase4_audit.py::test_no_employees_returns_error PASSED
+tests/test_phase4_audit.py::test_all_rules_evaluated_per_employee   E001 rules evaluated: ['pf_12_percent', 'emp_in_pf_challan', 'gross_vs_net_check']
+PASSED
+tests/test_phase4_audit.py::test_audit_results_have_required_fields PASSED
+tests/test_phase5_report.py::test_aggregation_total_employees PASSED
+tests/test_phase5_report.py::test_aggregation_status_counts PASSED
+tests/test_phase5_report.py::test_aggregation_clean_employees PASSED
+tests/test_phase5_report.py::test_aggregation_employees_with_issues_sorted   Issues order: ['E002', 'E003']
+PASSED
+tests/test_phase5_report.py::test_aggregation_issue_content PASSED
+tests/test_phase5_report.py::test_report_writer_generates_summary 
+  Report preview:
+  HR Audit Summary for January 2024. This audit reviewed 3 employees. Out of 9 rule evaluations, 7 passed, 2 failed, and 1 triggered a warning. Critical issues were identified for employees E002 and E00...
+PASSED
+tests/test_phase5_report.py::test_report_writer_mentions_failures PASSED
+tests/test_phase5_report.py::test_report_writer_handles_empty_results PASSED
+tests/test_phase6_api.py::test_health_endpoint PASSED
+tests/test_phase6_api.py::test_upload_requires_three_files PASSED
+tests/test_phase6_api.py::test_upload_returns_session_id Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 101989.16it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 145888.83it/s]
+PASSED
+tests/test_phase6_api.py::test_status_endpoint_returns_processing Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 20997.77it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 136956.87it/s]
+PASSED
+tests/test_phase6_api.py::test_status_404_for_unknown_session PASSED
+tests/test_phase6_api.py::test_get_rules_for_company PASSED
+tests/test_phase6_api.py::test_report_404_before_pipeline PASSED
+tests/test_phase8_e2e.py::test_full_pipeline_end_to_end_mocked FAILED
+
+=================================== FAILURES ===================================
+_____________________ test_full_pipeline_end_to_end_mocked _____________________
+
+self = <unittest.mock._patch object at 0x7eb0dc462f20>
+
+    def __enter__(self):
+        """Perform the patch."""
+        new, spec, spec_set = self.new, self.spec, self.spec_set
+        autospec, kwargs = self.autospec, self.kwargs
+        new_callable = self.new_callable
+        self.target = self.getter()
+    
+        # normalise False to None
+        if spec is False:
+            spec = None
+        if spec_set is False:
+            spec_set = None
+        if autospec is False:
+            autospec = None
+    
+        if spec is not None and autospec is not None:
+            raise TypeError("Can't specify spec and autospec")
+        if ((spec is not None or autospec is not None) and
+            spec_set not in (True, None)):
+            raise TypeError("Can't provide explicit spec_set *and* spec or autospec")
+    
+        original, local = self.get_original()
+    
+        if new is DEFAULT and autospec is None:
+            inherit = False
+            if spec is True:
+                # set spec to the object we are replacing
+                spec = original
+                if spec_set is True:
+                    spec_set = original
+                    spec = None
+            elif spec is not None:
+                if spec_set is True:
+                    spec_set = spec
+                    spec = None
+            elif spec_set is True:
+                spec_set = original
+    
+            if spec is not None or spec_set is not None:
+                if original is DEFAULT:
+                    raise TypeError("Can't use 'spec' with create=True")
+                if isinstance(original, type):
+                    # If we're patching out a class and there is a spec
+                    inherit = True
+            if spec is None and _is_async_obj(original):
+                Klass = AsyncMock
+            else:
+                Klass = MagicMock
+            _kwargs = {}
+            if new_callable is not None:
+                Klass = new_callable
+            elif spec is not None or spec_set is not None:
+                this_spec = spec
+                if spec_set is not None:
+                    this_spec = spec_set
+                if _is_list(this_spec):
+                    not_callable = '__call__' not in this_spec
+                else:
+                    not_callable = not callable(this_spec)
+                if _is_async_obj(this_spec):
+                    Klass = AsyncMock
+                elif not_callable:
+                    Klass = NonCallableMagicMock
+    
+            if spec is not None:
+                _kwargs['spec'] = spec
+            if spec_set is not None:
+                _kwargs['spec_set'] = spec_set
+    
+            # add a name to mocks
+            if (isinstance(Klass, type) and
+                issubclass(Klass, NonCallableMock) and self.attribute):
+                _kwargs['name'] = self.attribute
+    
+            _kwargs.update(kwargs)
+            new = Klass(**_kwargs)
+    
+            if inherit and _is_instance_mock(new):
+                # we can only tell if the instance should be callable if the
+                # spec is not a list
+                this_spec = spec
+                if spec_set is not None:
+                    this_spec = spec_set
+                if (not _is_list(this_spec) and not
+                    _instance_callable(this_spec)):
+                    Klass = NonCallableMagicMock
+    
+                _kwargs.pop('name')
+                new.return_value = Klass(_new_parent=new, _new_name='()',
+                                         **_kwargs)
+        elif autospec is not None:
+            # spec is ignored, new *must* be default, spec_set is treated
+            # as a boolean. Should we check spec is not None and that spec_set
+            # is a bool?
+            if new is not DEFAULT:
+                raise TypeError(
+                    "autospec creates the mock for you. Can't specify "
+                    "autospec and new."
+                )
+            if original is DEFAULT:
+                raise TypeError("Can't use 'autospec' with create=True")
+            spec_set = bool(spec_set)
+            if autospec is True:
+                autospec = original
+    
+            if _is_instance_mock(self.target):
+                raise InvalidSpecError(
+                    f'Cannot autospec attr {self.attribute!r} as the patch '
+                    f'target has already been mocked out. '
+                    f'[target={self.target!r}, attr={autospec!r}]')
+            if _is_instance_mock(autospec):
+                target_name = getattr(self.target, '__name__', self.target)
+                raise InvalidSpecError(
+                    f'Cannot autospec attr {self.attribute!r} from target '
+                    f'{target_name!r} as it has already been mocked out. '
+                    f'[target={self.target!r}, attr={autospec!r}]')
+    
+            new = create_autospec(autospec, spec_set=spec_set,
+                                  _name=self.attribute, **kwargs)
+        elif kwargs:
+            # can't set keyword args when we aren't creating the mock
+            # XXXX If new is a Mock we could call new.configure_mock(**kwargs)
+            raise TypeError("Can't pass kwargs to a mock we aren't creating")
+    
+        new_attr = new
+    
+        self.temp_original = original
+        self.is_local = local
+        self._exit_stack = contextlib.ExitStack()
+        try:
+>           setattr(self.target, self.attribute, new_attr)
+
+/usr/lib/python3.10/unittest/mock.py:1556: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CompiledStateGraph(nodes={'__start__': PregelNode(config={'tags': ['langsmith:hidden'], 'metadata': {}, 'configurable'...tus', 'current_node'], input_channels='__start__', builder=<langgraph.graph.state.StateGraph object at 0x7eb0df563370>)
+name = 'ainvoke', value = <AsyncMock name='ainvoke' id='139298074919408'>
+
+    @no_type_check
+    def __setattr__(self, name, value):  # noqa: C901 (ignore complexity)
+        if name in self.__private_attributes__ or name in DUNDER_ATTRIBUTES:
+            return object_setattr(self, name, value)
+    
+        if self.__config__.extra is not Extra.allow and name not in self.__fields__:
+>           raise ValueError(f'"{self.__class__.__name__}" object has no field "{name}"')
+E           ValueError: "CompiledStateGraph" object has no field "ainvoke"
+
+venv/lib/python3.10/site-packages/pydantic/v1/main.py:357: ValueError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.mark.asyncio
+    async def test_full_pipeline_end_to_end_mocked():
+        """
+        Full pipeline test with mocked LangGraph execution to verify API-to-Graph wiring.
+        """
+        # Mock result to return from hr_pipeline.ainvoke
+        mock_result = {
+            "status": "complete",
+            "report_id": 42,
+            "errors": [],
+            "audit_results": _MOCK_AUDIT_RESULTS
+        }
+    
+        # Mock report retrieval for Step 3
+        mock_report = MagicMock()
+        mock_report.total_employees = 2
+        mock_report.pass_count = 2
+        mock_report.fail_count = 1
+        mock_report.warn_count = 0
+        mock_report.summary = "Executive summary text here"
+        mock_report.full_results = _MOCK_AUDIT_RESULTS
+        mock_report.generated_at = MagicMock()
+        mock_report.generated_at.isoformat.return_value = "2024-03-24T12:00:00"
+    
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            # Mocking necessary parts
+>           with patch("app.api.routes.upload.hr_pipeline.ainvoke", return_value=mock_result), \
+                 patch("app.api.routes.reports.ReportRepository.get_by_session", return_value=mock_report):
+
+tests/test_phase8_e2e.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.10/unittest/mock.py:1569: in __enter__
+    if not self.__exit__(*sys.exc_info()):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7eb0dc462f20>
+exc_info = (<class 'ValueError'>, ValueError('"CompiledStateGraph" object has no field "ainvoke"'), <traceback object at 0x7eb0dda01f80>)
+
+    def __exit__(self, *exc_info):
+        """Undo the patch."""
+        if self.is_local and self.temp_original is not DEFAULT:
+            setattr(self.target, self.attribute, self.temp_original)
+        else:
+>           delattr(self.target, self.attribute)
+E           AttributeError: ainvoke
+
+/usr/lib/python3.10/unittest/mock.py:1577: AttributeError
+=============================== warnings summary ===============================
+../../../../../usr/lib/python3.10/abc.py:106
+  /usr/lib/python3.10/abc.py:106: DeprecationWarning: Use `ConversionResult` instead.
+    cls = super().__new__(mcls, name, bases, namespace, **kwargs)
+
+venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284
+venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/pydantic/_internal/_config.py:284: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.7/migration/
+    warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+
+tests/test_phase2_doc_agent.py::test_pdf_pf_challan_llm_path
+tests/test_phase2_doc_agent.py::test_pdf_payment_receipt
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/easyocr/detection.py:81: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    torch.quantization.quantize_dynamic(net, dtype=torch.qint8, inplace=True)
+
+tests/test_phase2_doc_agent.py: 4 warnings
+tests/test_phase3_orchestrator.py: 4 warnings
+tests/test_phase6_api.py: 8 warnings
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/torch/ao/quantization/quantize.py:570: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    convert(model, mapping, inplace=True)
+
+tests/test_phase2_doc_agent.py::test_pdf_pf_challan_llm_path
+tests/test_phase2_doc_agent.py::test_pdf_payment_receipt
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase3_orchestrator.py::test_parallel_fanout_all_three_docs
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/easyocr/recognition.py:177: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    torch.quantization.quantize_dynamic(model, dtype=torch.qint8, inplace=True)
+
+tests/test_phase6_api.py::test_health_endpoint
+tests/test_phase6_api.py::test_upload_requires_three_files
+tests/test_phase6_api.py::test_upload_returns_session_id
+tests/test_phase6_api.py::test_status_endpoint_returns_processing
+tests/test_phase6_api.py::test_status_404_for_unknown_session
+tests/test_phase6_api.py::test_get_rules_for_company
+tests/test_phase6_api.py::test_report_404_before_pipeline
+tests/test_phase8_e2e.py::test_full_pipeline_end_to_end_mocked
+  /var/www/html/AI_AUDITING/backend/venv/lib/python3.10/site-packages/httpx/_client.py:1426: DeprecationWarning: The 'app' shortcut is now deprecated. Use the explicit style 'transport=ASGITransport(app=...)' instead.
+    warnings.warn(message, DeprecationWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase8_e2e.py::test_full_pipeline_end_to_end_mocked - Attri...
+================== 1 failed, 37 passed, 43 warnings in 19.41s ==================
