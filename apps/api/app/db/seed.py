@@ -23,65 +23,64 @@ def seed():
     rules = [
         {
             "company_id": company.id,
-            "rule_key": "pf_12_percent",
-            "rule_name": "Employee PF must equal 12% of basic salary",
-            "description": "As per EPF Act — employee contribution = 12% of basic + DA",
+            "rule_key": "attendance_match",
+            "rule_name": "Attendance Matched with Attendance Register & Salary Sheet",
+            "description": (
+                "For each employee — check that total days, actual days and incentive days "
+                "match between the salary sheet and the attendance register."
+            ),
             "rule_config": {
-                "type": "percentage_check",
-                "numerator_field": "employee_pf",
-                "denominator_field": "basic_salary",
+                "type": "attendance_match",
+                "salary_fields": {
+                    "total_days": "total",
+                    "actual_days": "actual_day_s",
+                    "incentive_days": "incentive",
+                },
+                "attendance_fields": {
+                    "total_days": "total_days",
+                    "actual_days": "actual_paid_days",
+                    "incentive_days": "incentive_days",
+                },
+                "match_key": "code",
+                "tolerance": 0,
+            },
+        },
+        {
+            "company_id": company.id,
+            "rule_key": "ot_match",
+            "rule_name": "OT Hours & Amount Matched with OT Register & Salary Sheet",
+            "description": (
+                "For each employee — check that OT hours and OT amount match "
+                "between the OT register and the salary sheet."
+            ),
+            "rule_config": {
+                "type": "ot_match",
+                "salary_fields": {
+                    "ot_hours": "total_ot_hours",
+                    "ot_amount": "ot_earn",
+                },
+                "ot_fields": {
+                    "ot_hours": "total_ot_hours",
+                    "ot_amount": "ot_amount",
+                },
+                "match_key": "code",
+                "tolerance_pct": 1.0,
+            },
+        },
+        {
+            "company_id": company.id,
+            "rule_key": "epfo_12_percent",
+            "rule_name": "12% EPFO Verify with EPFO Wages in Salary Sheet",
+            "description": (
+                "For each employee — check that the EPFO column amount equals exactly "
+                "12% of EPFO wages in the salary sheet."
+            ),
+            "rule_config": {
+                "type": "epfo_12_percent",
+                "wages_field": "epfo_wages",
+                "epfo_field": "epfo",
                 "expected_pct": 12.0,
                 "tolerance_pct": 0.5,
-            },
-        },
-        {
-            "company_id": company.id,
-            "rule_key": "emp_in_pf_challan",
-            "rule_name": "All salary-sheet employees must appear in PF challan",
-            "description": "Cross-doc: every emp_id in salary sheet must exist in PF challan",
-            "rule_config": {
-                "type": "cross_doc_presence",
-                "source": "salary_sheet",
-                "target": "pf_challan",
-                "match_field": "emp_id",
-            },
-        },
-        {
-            "company_id": company.id,
-            "rule_key": "payment_within_15_days",
-            "rule_name": "Challan payment within 15 days of month end",
-            "description": "EPFO rule: payment must be made by 15th of the following month",
-            "rule_config": {
-                "type": "date_check",
-                "payment_date_field": "payment_date",
-                "salary_month_field": "month_year",
-                "max_days_after_month_end": 15,
-            },
-        },
-        {
-            "company_id": company.id,
-            "rule_key": "gross_vs_net_check",
-            "rule_name": "Net salary must be at least 50% of gross",
-            "description": "Sanity check — excessive deductions flag for review",
-            "rule_config": {
-                "type": "ratio_check",
-                "numerator_field": "net_salary",
-                "denominator_field": "gross_salary",
-                "min_ratio": 0.5,
-            },
-        },
-        {
-            "company_id": company.id,
-            "rule_key": "pf_total_match",
-            "rule_name": "PF challan total matches salary sheet PF deductions sum",
-            "description": "Cross-doc: sum of employee_pf in challan == sum of deductions in salary sheet",
-            "rule_config": {
-                "type": "cross_doc_sum_match",
-                "source_doc": "pf_challan",
-                "source_field": "employee_pf",
-                "target_doc": "salary_sheet",
-                "target_field": "deductions",
-                "tolerance_pct": 1.0,
             },
         },
     ]

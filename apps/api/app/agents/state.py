@@ -48,6 +48,8 @@ class HRAuditState(TypedDict):
     salary_rows: list[dict]
     pf_rows: list[dict]
     receipt_rows: list[dict]
+    attendance_rows: list[dict]
+    ot_rows: list[dict]
     doc_upload_ids: dict[str, int]  # {"salary_sheet": 5, "pf_challan": 6, ...}
 
     # Audit outputs

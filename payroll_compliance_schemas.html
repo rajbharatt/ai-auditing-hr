@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payroll Compliance Schemas</title>
+<style>
+  :root {
+    --font-sans: system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, monospace;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f3;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-text-tertiary: #888780;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --border-radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1e1e1c;
+      --color-background-secondary: #2a2a28;
+      --color-text-primary: #e8e6de;
+      --color-text-secondary: #b4b2a9;
+      --color-text-tertiary: #888780;
+      --color-border-tertiary: rgba(255,255,255,0.1);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    padding: 24px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    margin-bottom: 18px;
+  }
+  .wrap { padding: 0; }
+  .doc-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-bottom: 14px; overflow: hidden; }
+  .doc-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; cursor: pointer; user-select: none; }
+  .doc-header:hover { background: var(--color-background-secondary); }
+  .doc-title { display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .doc-body { padding: 0 16px 14px; border-top: 0.5px solid var(--color-border-tertiary); }
+  .section-label { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 6px; }
+  .field-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .field-pill { font-size: 12px; font-family: var(--font-mono); padding: 3px 8px; border-radius: 6px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+  .subsec { margin-bottom: 4px; }
+  .subsec-title { font-size: 11px; color: var(--color-text-tertiary); margin: 8px 0 4px; font-weight: 500; }
+  .chevron { font-size: 14px; color: var(--color-text-tertiary); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+  .doc-body.hidden { display: none; }
+  .doc-count { font-size: 12px; color: var(--color-text-tertiary); }
+
+  .esic .badge { background: #E6F1FB; color: #0C447C; }
+  .epfo .badge { background: #EAF3DE; color: #27500A; }
+  .salary .badge { background: #EEEDFE; color: #3C3489; }
+  .attendance .badge { background: #FAEEDA; color: #633806; }
+  .ot .badge { background: #FAECE7; color: #712B13; }
+  @media (prefers-color-scheme: dark) {
+    .esic .badge { background: #0C447C; color: #B5D4F4; }
+    .epfo .badge { background: #27500A; color: #C0DD97; }
+    .salary .badge { background: #3C3489; color: #CECBF6; }
+    .attendance .badge { background: #633806; color: #FAC775; }
+    .ot .badge { background: #712B13; color: #F5C4B3; }
+  }
+</style>
+</head>
+<body>
+<h1>Payroll compliance schemas</h1>
+<div class="wrap">
+
+<div class="doc-card esic">
+  <div class="doc-header" onclick="toggle(this)">
+    <div class="doc-title">
+      <span class="badge">ESIC</span>
+      <span style="font-size:14px;font-weight:500;color:var(--color-text-primary)">esic_payment_receipt</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="doc-count">17 fields · document-level only</span>
+      <span class="chevron open">▾</span>
+    </div>
+  </div>
+  <div class="doc-body">
+    <div class="section-label">All fields</div>
+    <div class="field-grid">
+      <span class="field-pill">employer_code_no</span><span class="field-pill">employer_name</span><span class="field-pill">challan_period</span><span class="field-pill">challan_number</span><span class="field-pill">amount_paid</span><span class="field-pill">transaction_number</span><span class="field-pill">transaction_status</span><span class="field-pill">challan_created_date</span><span class="field-pill">challan_submitted_date</span><span class="field-pill">payment_mode</span><span class="field-pill">bank_name</span><span class="field-pill">branch_name</span><span class="field-pill">ip_address</span><span class="field-pill">portal_url</span><span class="field-pill">receipt_generated_datetime</span><span class="field-pill">user_id</span><span class="field-pill">remarks</span>
+    </div>
+  </div>
+</div>
+
+<div class="doc-card epfo">
+  <div class="doc-header" onclick="toggle(this)">
+    <div class="doc-title">
+      <span class="badge">EPFO</span>
+      <span style="font-size:14px;font-weight:500;color:var(--color-text-primary)">epfo_challan</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="doc-count">25 doc-level + 23 per-member</span>
+      <span class="chevron">▾</span>
+    </div>
+  </div>
+  <div class="doc-body hidden">
+    <div class="section-label">Document-level fields</div>
+    <div class="field-grid">
+      <span class="field-pill">establishment_name</span><span class="field-pill">establishment_id</span><span class="field-pill">wage_month</span><span class="field-pill">total_members</span><span class="field-pill">total_epf_contribution_remitted</span><span class="field-pill">total_eps_contribution_remitted</span><span class="field-pill">total_epf_eps_contribution_remitted</span><span class="field-pill">lin</span><span class="field-pill">return_month</span><span class="field-pill">contribution_rate_pct</span><span class="field-pill">ecr_id</span><span class="field-pill">trrn_number</span><span class="field-pill">salary_disbursement_date</span><span class="field-pill">uploaded_datetime</span><span class="field-pill">exemption_status</span><span class="field-pill">remarks</span><span class="field-pill">ecr_type</span><span class="field-pill">total_refund_advance</span><span class="field-pill">total_pmrpy_upfront_epf_amount</span><span class="field-pill">total_pmrpy_upfront_eps_amount</span><span class="field-pill">total_abry_benefit_amount_ee_share</span><span class="field-pill">total_abry_benefit_amount_er_eps_share</span><span class="field-pill">total_abry_benefit_amount_er_epf_share</span><span class="field-pill">abry_total_benefit_amount</span><span class="field-pill">pmrpy_total_benefit_amount</span>
+    </div>
+    <div class="section-label">Per-member fields</div>
+    <div class="field-grid">
+      <span class="field-pill">sl_no</span><span class="field-pill">uan</span><span class="field-pill">member_name</span><span class="field-pill">gross_wages</span><span class="field-pill">ncp_days</span><span class="field-pill">epf_ee_share</span><span class="field-pill">eps_er_share</span><span class="field-pill">epf_er_pf_share</span><span class="field-pill">edli_contribution</span><span class="field-pill">posting_location</span><span class="field-pill">refund_advance</span><span class="field-pill">pmrpy_epf_benefit</span><span class="field-pill">pmrpy_eps_benefit</span><span class="field-pill">abry_ee_share_benefit</span><span class="field-pill">abry_er_eps_benefit</span><span class="field-pill">abry_er_epf_benefit</span><span class="field-pill">wages_epf</span><span class="field-pill">wages_eps</span><span class="field-pill">wages_edli</span><span class="field-pill">employee_status</span><span class="field-pill">exit_date</span><span class="field-pill">joining_date</span><span class="field-pill">remarks</span>
+    </div>
+  </div>
+</div>
+
+<div class="doc-card salary">
+  <div class="doc-header" onclick="toggle(this)">
+    <div class="doc-title">
+      <span class="badge">Salary</span>
+      <span style="font-size:14px;font-weight:500;color:var(--color-text-primary)">salary_sheet_register</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="doc-count">14 doc-level + 55 per-employee</span>
+      <span class="chevron">▾</span>
+    </div>
+  </div>
+  <div class="doc-body hidden">
+    <div class="section-label">Document-level fields</div>
+    <div class="field-grid">
+      <span class="field-pill">contractor_name</span><span class="field-pill">wage_month</span><span class="field-pill">establishment_name</span><span class="field-pill">establishment_location</span><span class="field-pill">principal_employer_name</span><span class="field-pill">principal_employer_address</span><span class="field-pill">contractor_address</span><span class="field-pill">department</span><span class="field-pill">cost_center</span><span class="field-pill">work_order_number</span><span class="field-pill">shift</span><span class="field-pill">salary_sheet_type</span><span class="field-pill">generated_date</span><span class="field-pill">approved_by</span>
+    </div>
+    <div class="section-label">Per-employee fields</div>
+    <div class="subsec"><div class="subsec-title">Identity</div>
+    <div class="field-grid"><span class="field-pill">sr_no</span><span class="field-pill">code</span><span class="field-pill">name</span><span class="field-pill">uan</span><span class="field-pill">designation</span><span class="field-pill">pf_no</span><span class="field-pill">tic</span><span class="field-pill">name_as_per_ot</span><span class="field-pill">skill_category</span><span class="field-pill">department</span><span class="field-pill">joining_date</span><span class="field-pill">bank_account_no</span><span class="field-pill">ifsc_code</span></div></div>
+    <div class="subsec"><div class="subsec-title">Attendance</div>
+    <div class="field-grid"><span class="field-pill">actual_paid_days</span><span class="field-pill">total_days</span><span class="field-pill">total_ot_hours</span><span class="field-pill">present_days</span><span class="field-pill">absent_days</span><span class="field-pill">leave_days</span><span class="field-pill">half_days</span><span class="field-pill">holiday_count</span><span class="field-pill">incentive_days</span><span class="field-pill">week_off_days</span></div></div>
+    <div class="subsec"><div class="subsec-title">Rates</div>
+    <div class="field-grid"><span class="field-pill">basic_rate</span><span class="field-pill">ot_rate</span><span class="field-pill">hra_rate</span><span class="field-pill">special_allowance_rate</span><span class="field-pill">transport_allowance_rate</span><span class="field-pill">washing_rate</span><span class="field-pill">incentive_rate</span><span class="field-pill">bonus_rate</span><span class="field-pill">other_allowance_rate</span></div></div>
+    <div class="subsec"><div class="subsec-title">Earnings</div>
+    <div class="field-grid"><span class="field-pill">basic_earn</span><span class="field-pill">total_gross</span><span class="field-pill">ot_earn</span><span class="field-pill">gross_earn</span><span class="field-pill">hra_earn</span><span class="field-pill">special_allowance_earn</span><span class="field-pill">transport_allowance_earn</span><span class="field-pill">washing_earn</span><span class="field-pill">incentive_earn</span><span class="field-pill">bonus_earn</span><span class="field-pill">other_allowance_earn</span></div></div>
+    <div class="subsec"><div class="subsec-title">Statutory</div>
+    <div class="field-grid"><span class="field-pill">pf_basic</span><span class="field-pill">esic_gross_salary</span><span class="field-pill">epfo_wages</span><span class="field-pill">total_basic</span><span class="field-pill">pt_wages</span><span class="field-pill">esi_eligible</span><span class="field-pill">pf_eligible</span><span class="field-pill">lwf_wages</span></div></div>
+    <div class="subsec"><div class="subsec-title">Deductions</div>
+    <div class="field-grid"><span class="field-pill">pf_deduction</span><span class="field-pill">esi_deduction</span><span class="field-pill">total_deduction</span><span class="field-pill">net_pay</span><span class="field-pill">pt_deduction</span><span class="field-pill">canteen_deduction</span><span class="field-pill">advance_deduction</span><span class="field-pill">loan_deduction</span><span class="field-pill">other_deduction</span><span class="field-pill">lwf_deduction</span></div></div>
+    <div class="subsec"><div class="subsec-title">Compliance / audit flags</div>
+    <div class="field-grid"><span class="field-pill">epfo_diff</span><span class="field-pill">esic_diff</span><span class="field-pill">pt_diff</span><span class="field-pill">lwf_diff</span><span class="field-pill">gross_mismatch_flag</span><span class="field-pill">deduction_mismatch_flag</span></div></div>
+  </div>
+</div>
+
+<div class="doc-card attendance">
+  <div class="doc-header" onclick="toggle(this)">
+    <div class="doc-title">
+      <span class="badge">Attendance</span>
+      <span style="font-size:14px;font-weight:500;color:var(--color-text-primary)">attendance_sheet</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="doc-count">6 doc-level + 42 per-employee</span>
+      <span class="chevron">▾</span>
+    </div>
+  </div>
+  <div class="doc-body hidden">
+    <div class="section-label">Document-level fields</div>
+    <div class="field-grid">
+      <span class="field-pill">wage_month</span><span class="field-pill">total_working_days</span><span class="field-pill">holiday_dates</span><span class="field-pill">shift</span><span class="field-pill">attendance_type</span><span class="field-pill">generated_date</span>
+    </div>
+    <div class="section-label">Per-employee fields</div>
+    <div class="subsec"><div class="subsec-title">Identity</div>
+    <div class="field-grid"><span class="field-pill">sr_no</span><span class="field-pill">code</span><span class="field-pill">name</span></div></div>
+    <div class="subsec"><div class="subsec-title">Daily attendance (day_1 – day_31)</div>
+    <div class="field-grid">
+      <span class="field-pill">day_1</span><span class="field-pill">day_2</span><span class="field-pill">day_3</span><span class="field-pill">day_4</span><span class="field-pill">day_5</span><span class="field-pill">day_6</span><span class="field-pill">day_7</span><span class="field-pill">day_8</span><span class="field-pill">day_9</span><span class="field-pill">day_10</span><span class="field-pill">day_11</span><span class="field-pill">day_12</span><span class="field-pill">day_13</span><span class="field-pill">day_14</span><span class="field-pill">day_15</span><span class="field-pill">day_16</span><span class="field-pill">day_17</span><span class="field-pill">day_18</span><span class="field-pill">day_19</span><span class="field-pill">day_20</span><span class="field-pill">day_21</span><span class="field-pill">day_22</span><span class="field-pill">day_23</span><span class="field-pill">day_24</span><span class="field-pill">day_25</span><span class="field-pill">day_26</span><span class="field-pill">day_27</span><span class="field-pill">day_28</span><span class="field-pill">day_29</span><span class="field-pill">day_30</span><span class="field-pill">day_31</span>
+    </div></div>
+    <div class="subsec"><div class="subsec-title">Summary counts</div>
+    <div class="field-grid"><span class="field-pill">present_days</span><span class="field-pill">total_days</span><span class="field-pill">actual_paid_days</span><span class="field-pill">half_days</span><span class="field-pill">holiday_count</span><span class="field-pill">incentive_days</span><span class="field-pill">absent_days</span><span class="field-pill">leave_days</span><span class="field-pill">week_off_days</span><span class="field-pill">ot_days</span><span class="field-pill">remarks</span></div></div>
+  </div>
+</div>
+
+<div class="doc-card ot">
+  <div class="doc-header" onclick="toggle(this)">
+    <div class="doc-title">
+      <span class="badge">OT</span>
+      <span style="font-size:14px;font-weight:500;color:var(--color-text-primary)">ot_sheet</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="doc-count">5 doc-level + 42 per-employee</span>
+      <span class="chevron">▾</span>
+    </div>
+  </div>
+  <div class="doc-body hidden">
+    <div class="section-label">Document-level fields</div>
+    <div class="field-grid">
+      <span class="field-pill">wage_month</span><span class="field-pill">total_working_days</span><span class="field-pill">shift</span><span class="field-pill">department</span><span class="field-pill">generated_date</span>
+    </div>
+    <div class="section-label">Per-employee fields</div>
+    <div class="subsec"><div class="subsec-title">Identity</div>
+    <div class="field-grid"><span class="field-pill">sr_no</span><span class="field-pill">code</span><span class="field-pill">name</span></div></div>
+    <div class="subsec"><div class="subsec-title">Daily OT hours (day_1 – day_30)</div>
+    <div class="field-grid">
+      <span class="field-pill">day_1</span><span class="field-pill">day_2</span><span class="field-pill">day_3</span><span class="field-pill">day_4</span><span class="field-pill">day_5</span><span class="field-pill">day_6</span><span class="field-pill">day_7</span><span class="field-pill">day_8</span><span class="field-pill">day_9</span><span class="field-pill">day_10</span><span class="field-pill">day_11</span><span class="field-pill">day_12</span><span class="field-pill">day_13</span><span class="field-pill">day_14</span><span class="field-pill">day_15</span><span class="field-pill">day_16</span><span class="field-pill">day_17</span><span class="field-pill">day_18</span><span class="field-pill">day_19</span><span class="field-pill">day_20</span><span class="field-pill">day_21</span><span class="field-pill">day_22</span><span class="field-pill">day_23</span><span class="field-pill">day_24</span><span class="field-pill">day_25</span><span class="field-pill">day_26</span><span class="field-pill">day_27</span><span class="field-pill">day_28</span><span class="field-pill">day_29</span><span class="field-pill">day_30</span>
+    </div></div>
+    <div class="subsec"><div class="subsec-title">OT summary &amp; calculation</div>
+    <div class="field-grid"><span class="field-pill">total_ot_hours</span><span class="field-pill">basic_rate</span><span class="field-pill">ot_rate</span><span class="field-pill">ot_amount</span><span class="field-pill">ot_days</span><span class="field-pill">shift</span><span class="field-pill">department</span><span class="field-pill">remarks</span></div></div>
+  </div>
+</div>
+
+</div>
+<script>
+function toggle(header) {
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.chevron');
+  const isOpen = !body.classList.contains('hidden');
+  body.classList.toggle('hidden', isOpen);
+  chev.classList.toggle('open', !isOpen);
+}
+</script>
+</body>
+</html>

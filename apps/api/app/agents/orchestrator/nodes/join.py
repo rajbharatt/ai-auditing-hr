@@ -14,11 +14,13 @@ def join_node(state: HRAuditState) -> dict:
 
     After this node, the audit agent has all data it needs.
     """
-    salary_rows:  list[dict] = []
-    pf_rows:      list[dict] = []
-    receipt_rows: list[dict] = []
-    doc_upload_ids: dict[str, int] = {}
-    all_errors: list[str] = []
+    salary_rows:     list[dict] = []
+    pf_rows:         list[dict] = []
+    receipt_rows:    list[dict] = []
+    attendance_rows: list[dict] = []
+    ot_rows:         list[dict] = []
+    doc_upload_ids:  dict[str, int] = {}
+    all_errors:      list[str] = []
 
     # LangGraph accumulates parallel branch results as a list in state
     # The key depends on how results are returned from process_document node
@@ -45,6 +47,10 @@ def join_node(state: HRAuditState) -> dict:
             pf_rows = rows
         elif doc_type == "payment_receipt":
             receipt_rows = rows
+        elif doc_type == "attendance_sheet":
+            attendance_rows = rows
+        elif doc_type == "ot_sheet":
+            ot_rows = rows
         elif status == "failed":
             all_errors.append(
                 f"Document agent failed for upload_id={upload_id}: "
@@ -60,10 +66,12 @@ def join_node(state: HRAuditState) -> dict:
         all_errors.append("WARNING: No payment receipt data — date rules will be skipped")
 
     return {
-        "salary_rows":    salary_rows,
-        "pf_rows":        pf_rows,
-        "receipt_rows":   receipt_rows,
-        "doc_upload_ids": doc_upload_ids,
-        "errors":         all_errors,
-        "current_node":   "join",
+        "salary_rows":     salary_rows,
+        "pf_rows":         pf_rows,
+        "receipt_rows":    receipt_rows,
+        "attendance_rows": attendance_rows,
+        "ot_rows":         ot_rows,
+        "doc_upload_ids":  doc_upload_ids,
+        "errors":          all_errors,
+        "current_node":    "join",
     }

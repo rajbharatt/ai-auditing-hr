@@ -60,6 +60,7 @@ class DocumentUpload(Base):
 
     company       = relationship("Company", back_populates="uploads")
     audit_results = relationship("AuditResult", back_populates="upload")
+    extracted_data = relationship("DocumentExtractedData", back_populates="upload")
 
 
 # ─────────────────────────────────────────
@@ -104,6 +105,23 @@ class PaymentReceipt(Base):
     payment_date = Column(String(50))
     bank_ref     = Column(String(200))
     month_year   = Column(String(20))
+
+
+class DocumentExtractedData(Base):
+    __tablename__ = "document_extracted_data"
+
+    id             = Column(Integer, primary_key=True)
+    upload_id      = Column(Integer, ForeignKey("document_uploads.id"), index=True, unique=True)
+    session_id     = Column(String(100), index=True)
+    doc_type       = Column(String(50), index=True)
+    schema_columns = Column(JSON)
+    extracted_rows = Column(JSON)
+    status         = Column(String(20), default="complete")
+    errors         = Column(JSON)
+    created_at     = Column(DateTime, default=datetime.utcnow)
+    updated_at     = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    upload = relationship("DocumentUpload", back_populates="extracted_data")
 
 
 # ─────────────────────────────────────────

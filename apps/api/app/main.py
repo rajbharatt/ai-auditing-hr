@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .db.database import engine
 from .db.models import Base
-from .api.routes import upload, rules, reports
+from .api.routes import upload, rules, reports, audit
 from .config import settings
 
 app = FastAPI(
@@ -25,6 +25,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(upload.router)
 app.include_router(rules.router)
 app.include_router(reports.router)
+app.include_router(audit.router)
 
 
 @app.get("/health", tags=["Health"])

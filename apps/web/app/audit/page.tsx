@@ -2,6 +2,8 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { ArrowRight, ArrowLeft } from "lucide-react";
+import { api } from "@/lib/api";
+import type { ClassifiedDocument, ExtractedDocumentData, AuditReport, AuditResult } from "@/lib/types";
 
 const STEPS = [
     { label: "Upload" },
@@ -17,23 +19,41 @@ type RuleGroup = { group: string; items: RuleItem[] };
 
 const INITIAL_RULES: RuleGroup[] = [
     {
-        group: "PF Compliance",
+        group: "Attendance Compliance",
         items: [
-            { id: "r1", name: "Employee PF = 12% of basic salary", desc: "EPF Act: employee contribution must match 12% of basic + DA", on: true },
-            { id: "r2", name: "All employees present in PF challan", desc: "Cross-doc: every emp_id in salary sheet must exist in PF challan", on: true },
-            { id: "r3", name: "Challan payment within 15 days of month end", desc: "EPFO rule: payment date must be ≤ 15th of following month", on: true },
+            {
+                id: "attendance_match",
+                name: "Attendance Matched with Attendance Register & Salary Sheet",
+                desc: "For each employee — check that total days, actual days and incentive days match between salary sheet and attendance register.",
+                on: true,
+            },
         ],
     },
     {
-        group: "Salary Compliance",
+        group: "OT Compliance",
         items: [
-            { id: "r4", name: "Net salary ≥ 50% of gross", desc: "Sanity check: flag excessive deductions", on: true },
-            { id: "r5", name: "ESI deduction matches ESI challan", desc: "Cross-doc: salary ESI deduction must match ESI challan amount", on: false },
+            {
+                id: "ot_match",
+                name: "OT Hours & Amount Matched with OT Register & Salary Sheet",
+                desc: "For each employee — check that OT hours and OT amount match between the OT register and the salary sheet.",
+                on: true,
+            },
+        ],
+    },
+    {
+        group: "EPFO Compliance",
+        items: [
+            {
+                id: "epfo_12_percent",
+                name: "12% EPFO Verify with EPFO Wages in Salary Sheet",
+                desc: "For each employee — check that the EPFO column amount equals 12% of EPFO wages in the salary sheet.",
+                on: true,
+            },
         ],
     },
 ];
 
-type UploadItem = { id: number; filename: string; doc_type: string; status: string };
+type UploadItem = ClassifiedDocument;
 
 export default function AuditFlowPage() {
     const [current, setCurrent] = useState(0);
@@ -48,6 +68,59 @@ export default function AuditFlowPage() {
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [serverUploads, setServerUploads] = useState<UploadItem[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [isStartingProcess, setIsStartingProcess] = useState(false);
+    const [processError, setProcessError] = useState<string | null>(null);
+    const [extractionStatus, setExtractionStatus] = useState<"idle" | "processing" | "complete" | "failed">("idle");
+    const [extractionErrors, setExtractionErrors] = useState<string[]>([]);
+
+    // Audit States
+    const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
+    const [isRunningAudit, setIsRunningAudit] = useState(false);
+    const [auditError, setAuditError] = useState<string | null>(null);
+
+    const handleStartDocumentProcessing = async () => {
+        if (!sessionId) {
+            setProcessError("Session not found. Upload files again.");
+            return;
+        }
+
+        setIsStartingProcess(true);
+        setProcessError(null);
+        setExtractionErrors([]);
+
+        try {
+            const processResult = await api.processDocuments(sessionId);
+            setServerUploads(processResult.uploads);
+            setExtractionStatus(processResult.status);
+            setExtractionErrors(processResult.errors ?? []);
+            setCurrent(2);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "Failed to start document processing.";
+            setProcessError(message);
+        } finally {
+            setIsStartingProcess(false);
+        }
+    };
+
+    const handleRunAudit = async () => {
+        if (!sessionId) {
+            setAuditError("Session not found. Upload and process documents first.");
+            return;
+        }
+        setIsRunningAudit(true);
+        setAuditError(null);
+        setAuditReport(null);
+        setCurrent(4);
+        try {
+            const report = await api.runAudit(sessionId);
+            setAuditReport(report);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "Audit failed — please try again.";
+            setAuditError(message);
+        } finally {
+            setIsRunningAudit(false);
+        }
+    };
 
     const toggleRule = (id: string, val: boolean) => {
         setRuleState((prev) => ({ ...prev, [id]: val }));
@@ -106,11 +179,25 @@ export default function AuditFlowPage() {
                                 sessionId={sessionId}
                                 serverUploads={serverUploads}
                                 setServerUploads={setServerUploads}
+                                isStartingProcess={isStartingProcess}
+                                processError={processError}
                                 onPrev={() => setCurrent(0)}
-                                onNext={() => setCurrent(2)}
+                                onProcess={handleStartDocumentProcessing}
                             />
                         )}
-                        {current === 2 && <RenderExtract serverUploads={serverUploads} onPrev={() => setCurrent(1)} onNext={() => setCurrent(3)} />}
+                        {current === 2 && (
+                            <RenderExtract
+                                sessionId={sessionId}
+                                serverUploads={serverUploads}
+                                setServerUploads={setServerUploads}
+                                extractionStatus={extractionStatus}
+                                setExtractionStatus={setExtractionStatus}
+                                extractionErrors={extractionErrors}
+                                setExtractionErrors={setExtractionErrors}
+                                onPrev={() => setCurrent(1)}
+                                onNext={() => setCurrent(3)}
+                            />
+                        )}
                         {current === 3 && (
                             <RenderRules
                                 ruleState={ruleState}
@@ -118,11 +205,26 @@ export default function AuditFlowPage() {
                                 active={computeActiveRules()}
                                 total={totalRules}
                                 onPrev={() => setCurrent(2)}
-                                onNext={() => setCurrent(4)}
+                                onNext={handleRunAudit}
                             />
                         )}
-                        {current === 4 && <RenderAudit activeRulesCount={computeActiveRules()} onPrev={() => setCurrent(3)} onNext={() => setCurrent(5)} />}
-                        {current === 5 && <RenderReport onPrev={() => setCurrent(4)} />}
+                        {current === 4 && (
+                            <RenderAudit
+                                activeRulesCount={computeActiveRules()}
+                                isRunning={isRunningAudit}
+                                auditReport={auditReport}
+                                auditError={auditError}
+                                onPrev={() => setCurrent(3)}
+                                onNext={() => setCurrent(5)}
+                                onRetry={handleRunAudit}
+                            />
+                        )}
+                        {current === 5 && (
+                            <RenderReport
+                                auditReport={auditReport}
+                                onPrev={() => setCurrent(4)}
+                            />
+                        )}
                     </div>
                 </div>
             </div>
@@ -254,14 +356,18 @@ function RenderValidate({
     sessionId,
     serverUploads,
     setServerUploads,
+    isStartingProcess,
+    processError,
     onPrev,
-    onNext
+    onProcess
 }: {
     sessionId: string | null;
     serverUploads: UploadItem[];
     setServerUploads: (val: UploadItem[]) => void;
+    isStartingProcess: boolean;
+    processError: string | null;
     onPrev: () => void;
-    onNext: () => void;
+    onProcess: () => Promise<void>;
 }) {
 
     const allClassified = serverUploads.length > 0 && serverUploads.every(row => row.doc_type !== "classifying...");
@@ -325,6 +431,12 @@ function RenderValidate({
                 </div>
             )}
 
+            {processError && (
+                <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#2a1515] border border-[#4a1f1f] text-[#f87171]">
+                    {processError}
+                </div>
+            )}
+
             <div className="flex justify-between items-center mt-6">
                 <button
                     onClick={onPrev}
@@ -333,40 +445,202 @@ function RenderValidate({
                     <ArrowLeft className="w-4 h-4 mr-1" /> Back
                 </button>
                 <button
-                    onClick={onNext}
-                    disabled={!allClassified}
+                    onClick={() => void onProcess()}
+                    disabled={!allClassified || isStartingProcess}
                     className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#d4d8dd] border border-[#3a3f4a] hover:border-[#5a6070] hover:bg-[#252830] disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                    Process documents <ArrowRight className="w-4 h-4 ml-1" />
+                    {isStartingProcess ? "Starting..." : "Process documents"} <ArrowRight className="w-4 h-4 ml-1" />
                 </button>
             </div>
         </>
     );
 }
 
-function RenderExtract({ serverUploads, onPrev, onNext }: { serverUploads: UploadItem[]; onPrev: () => void; onNext: () => void }) {
-    // Mock Extract mappings just for UI viewing based on classification
+function RenderExtract({
+    sessionId,
+    serverUploads,
+    setServerUploads,
+    extractionStatus,
+    setExtractionStatus,
+    extractionErrors,
+    setExtractionErrors,
+    onPrev,
+    onNext,
+}: {
+    sessionId: string | null;
+    serverUploads: UploadItem[];
+    setServerUploads: (val: UploadItem[]) => void;
+    extractionStatus: "idle" | "processing" | "complete" | "failed";
+    setExtractionStatus: (val: "idle" | "processing" | "complete" | "failed") => void;
+    extractionErrors: string[];
+    setExtractionErrors: React.Dispatch<React.SetStateAction<string[]>>;
+    onPrev: () => void;
+    onNext: () => void;
+}) {
+    const [selectedUploadId, setSelectedUploadId] = useState<number | null>(null);
+    const [detailsLoadingUploadId, setDetailsLoadingUploadId] = useState<number | null>(null);
+    const [detailsError, setDetailsError] = useState<string | null>(null);
+    const [extractedCache, setExtractedCache] = useState<Record<number, ExtractedDocumentData>>({});
+
+    useEffect(() => {
+        if (!sessionId || extractionStatus !== "processing") return;
+
+        const interval = setInterval(async () => {
+            try {
+                const status = await api.getStatus(sessionId);
+                const nextStatus = status.status === "complete" || status.status === "failed" ? status.status : "processing";
+                setExtractionStatus(nextStatus);
+                if (status.uploads) {
+                    setServerUploads(status.uploads);
+                }
+                if (status.errors?.length) {
+                    setExtractionErrors(status.errors);
+                }
+            } catch (error) {
+                const message = error instanceof Error ? error.message : "Failed to fetch processing status.";
+                setExtractionStatus("failed");
+                setExtractionErrors((prev) => (prev.includes(message) ? prev : [...prev, message]));
+            }
+        }, 1500);
+
+        return () => clearInterval(interval);
+    }, [sessionId, extractionStatus, setExtractionStatus, setServerUploads, setExtractionErrors]);
+
+    useEffect(() => {
+        if (serverUploads.length === 0) return;
+        setSelectedUploadId((prev) => prev ?? serverUploads[0].id);
+    }, [serverUploads]);
+
+    const handleSelectUpload = async (upload: UploadItem) => {
+        setSelectedUploadId(upload.id);
+        setDetailsError(null);
+
+        if (!sessionId || extractedCache[upload.id] || upload.status === "processing") return;
+
+        setDetailsLoadingUploadId(upload.id);
+        try {
+            const extracted = await api.getExtractedDocumentData(sessionId, upload.id);
+            setExtractedCache((prev) => ({ ...prev, [upload.id]: extracted }));
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "Failed to load extracted data.";
+            setDetailsError(message);
+        } finally {
+            setDetailsLoadingUploadId(null);
+        }
+    };
+
+    const selectedData = selectedUploadId ? extractedCache[selectedUploadId] : null;
+    const allComplete = serverUploads.length > 0 && serverUploads.every((upload) => upload.status !== "processing");
+
+    const renderStatusBadge = (status: string) => {
+        if (status === "complete") {
+            return <span className="inline-flex items-center py-[5px] px-[14px] rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 bg-[#1a2e1e] border border-[#2d5a35] text-[#4ade80]">Complete</span>;
+        }
+        if (status === "failed") {
+            return <span className="inline-flex items-center py-[5px] px-[14px] rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 bg-[#2a1515] border border-[#4a1f1f] text-[#f87171]">Failed</span>;
+        }
+        return <span className="inline-flex items-center py-[5px] px-[14px] rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 bg-[#241e10] border border-[#4a3810] text-[#fbbf24]">Processing</span>;
+    };
+
     return (
         <>
             <h2 className="text-[20px] font-semibold text-[#e2e5e9] mb-1.5 tracking-[-0.2px]">Extract & store data</h2>
-            <p className="text-[13px] text-[#6b7280] mb-6 leading-[1.6]">Each document is parsed and employee rows stored in separate tables.</p>
+            <p className="text-[13px] text-[#6b7280] mb-6 leading-[1.6]">Documents are processed one by one and stored in local database tables.</p>
 
-            {serverUploads.map((f, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3.5 px-[18px] bg-[#1e2025] border border-[#252830] rounded-[10px] mb-2">
-                    <div>
-                        <div className="text-[14px] font-medium text-[#d4d8dd] mb-1">{f.doc_type}</div>
-                        <div className="text-[12px] text-[#6b7280] flex items-center gap-1">
-                            {15 + idx * 7} rows → <code className="font-mono text-[11px] bg-[#2a2d35] py-[1px] px-[7px] rounded-[5px] text-[#9ba3af] tracking-[0.02em]">{f.doc_type.toLowerCase() + "s"}</code>
-                        </div>
-                    </div>
-                    <span className="inline-flex items-center py-[5px] px-[14px] rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 bg-[#1a2e1e] border border-[#2d5a35] text-[#4ade80]">
-                        {15 + idx * 7} rows saved
-                    </span>
+            <div className="space-y-2">
+                {serverUploads.map((upload, index) => {
+                    const isSelected = selectedUploadId === upload.id;
+                    return (
+                        <button
+                            key={upload.id}
+                            type="button"
+                            aria-label={`View extracted data for ${upload.filename}`}
+                            onClick={() => void handleSelectUpload(upload)}
+                            className={`w-full flex items-center justify-between p-3.5 px-[18px] bg-[#1e2025] border rounded-[10px] mb-2 text-left transition-all ${isSelected ? "border-[#4f8ef7]" : "border-[#252830] hover:border-[#3a3f4a]"}`}
+                        >
+                            <div>
+                                <div className="text-[14px] font-medium text-[#d4d8dd] mb-1">
+                                    {index + 1}. {upload.filename}
+                                </div>
+                                <div className="text-[12px] text-[#6b7280] flex items-center gap-1">
+                                    Type: {upload.doc_type}
+                                </div>
+                            </div>
+                            {renderStatusBadge(upload.status)}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {extractionStatus === "processing" && (
+                <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#0e1828] border border-[#1a3050] text-[#60a5fa]">
+                    Processing documents sequentially. Click a completed file to preview extracted rows.
                 </div>
-            ))}
+            )}
 
-            <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#0e1f12] border border-[#1e4025] text-[#4ade80]">
-                All documents processed. Data extracted and mapped across {serverUploads.length} tables.
+            {extractionStatus === "complete" && (
+                <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#0e1f12] border border-[#1e4025] text-[#4ade80]">
+                    All {serverUploads.length} documents processed. Select a file to view extracted data.
+                </div>
+            )}
+
+            {extractionErrors.length > 0 && (
+                <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#2a1515] border border-[#4a1f1f] text-[#f87171]">
+                    {extractionErrors.join(" | ")}
+                </div>
+            )}
+
+            <div className="mt-4 rounded-[10px] border border-[#252830] overflow-hidden">
+                <div className="px-4 py-3 bg-[#1e2025] border-b border-[#252830] text-[13px] text-[#9ba3af]">
+                    Extracted table preview
+                </div>
+
+                {detailsLoadingUploadId && (
+                    <div className="p-4 text-[13px] text-[#9ba3af]">Loading extracted data...</div>
+                )}
+
+                {detailsError && (
+                    <div className="p-4 text-[13px] text-[#f87171]">{detailsError}</div>
+                )}
+
+                {!detailsLoadingUploadId && !detailsError && selectedUploadId && !selectedData && (
+                    <div className="p-4 text-[13px] text-[#9ba3af]">
+                        Select a completed file to load extracted rows.
+                    </div>
+                )}
+
+                {!detailsLoadingUploadId && !detailsError && selectedData && selectedData.row_count === 0 && (
+                    <div className="p-4 text-[13px] text-[#9ba3af]">
+                        No rows extracted for this file yet.
+                    </div>
+                )}
+
+                {!detailsLoadingUploadId && !detailsError && selectedData && selectedData.row_count > 0 && (
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full text-[12px]">
+                            <thead className="bg-[#1a1c1f] border-b border-[#252830]">
+                                <tr>
+                                    {selectedData.columns.map((column) => (
+                                        <th key={column} className="text-left px-3 py-2 text-[#9ba3af] font-medium whitespace-nowrap">
+                                            {column}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {selectedData.rows.map((row, rowIndex) => (
+                                    <tr key={rowIndex} className="border-b border-[#252830]">
+                                        {selectedData.columns.map((column) => (
+                                            <td key={`${rowIndex}-${column}`} className="px-3 py-2 text-[#d4d8dd] whitespace-nowrap">
+                                                {row[column] !== null && row[column] !== undefined && row[column] !== "" ? String(row[column]) : "-"}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
 
             <div className="flex justify-between items-center mt-6">
@@ -378,7 +652,8 @@ function RenderExtract({ serverUploads, onPrev, onNext }: { serverUploads: Uploa
                 </button>
                 <button
                     onClick={onNext}
-                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#d4d8dd] border border-[#3a3f4a] hover:border-[#5a6070] hover:bg-[#252830]"
+                    disabled={!allComplete}
+                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#d4d8dd] border border-[#3a3f4a] hover:border-[#5a6070] hover:bg-[#252830] disabled:opacity-35 disabled:cursor-not-allowed"
                 >
                     Confirm audit rules <ArrowRight className="w-4 h-4 ml-1" />
                 </button>
@@ -449,60 +724,158 @@ function RenderRules({
     );
 }
 
-function RenderAudit({ onPrev, onNext, activeRulesCount }: { onPrev: () => void; onNext: () => void, activeRulesCount: number }) {
-    const checks = [
-        { label: "Salary sheet checks", pct: 100 },
-        { label: "PF contribution checks", pct: 100 },
-        { label: "Cross-document checks", pct: 100 },
-        { label: "Payment date checks", pct: 100 },
-    ];
+const RULE_LABELS: Record<string, string> = {
+    attendance_match: "Attendance vs Attendance Register",
+    ot_match: "OT Hours & Amount vs OT Register",
+    epfo_12_percent: "12% EPFO vs EPFO Wages",
+};
+
+function RenderAudit({
+    onPrev,
+    onNext,
+    onRetry,
+    activeRulesCount,
+    isRunning,
+    auditReport,
+    auditError,
+}: {
+    onPrev: () => void;
+    onNext: () => void;
+    onRetry: () => void;
+    activeRulesCount: number;
+    isRunning: boolean;
+    auditReport: AuditReport | null;
+    auditError: string | null;
+}) {
+    const stats = auditReport?.stats;
+
+    // Per-rule result breakdown from the full results list
+    const ruleBreakdown = React.useMemo(() => {
+        if (!auditReport?.results) return [];
+        const map: Record<string, { pass: number; fail: number; warn: number; label: string }> = {};
+        for (const r of auditReport.results) {
+            if (!map[r.rule_key]) {
+                map[r.rule_key] = {
+                    pass: 0, fail: 0, warn: 0,
+                    label: RULE_LABELS[r.rule_key] ?? r.rule_name,
+                };
+            }
+            if (r.status === "PASS") map[r.rule_key].pass++;
+            else if (r.status === "FAIL") map[r.rule_key].fail++;
+            else map[r.rule_key].warn++;
+        }
+        return Object.entries(map).map(([key, val]) => ({ key, ...val }));
+    }, [auditReport]);
 
     return (
         <>
             <h2 className="text-[20px] font-semibold text-[#e2e5e9] mb-1.5 tracking-[-0.2px]">Running audit</h2>
-            <p className="text-[13px] text-[#6b7280] mb-6 leading-[1.6]">Evaluating every active rule against every employee in parallel.</p>
+            <p className="text-[13px] text-[#6b7280] mb-6 leading-[1.6]">
+                {isRunning
+                    ? "Evaluating rules against every employee. This may take a moment..."
+                    : auditReport
+                    ? "Audit complete. Review the results below."
+                    : "Starting audit..."}
+            </p>
 
-            <div className="grid grid-cols-3 gap-2.5 mb-5">
-                <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#4ade80] leading-none">39</div>
-                    <div className="text-[12px] text-[#6b7280] mt-1.5">Passed</div>
+            {isRunning && (
+                <div className="p-4 rounded-[10px] bg-[#1a1d22] border border-[#252830] mb-5 flex items-center gap-3">
+                    <div className="w-4 h-4 border-2 border-[#4f8ef7] border-t-transparent rounded-full animate-spin shrink-0" />
+                    <span className="text-[13px] text-[#9ba3af]">
+                        Running {activeRulesCount} audit {activeRulesCount === 1 ? "rule" : "rules"} on all employees…
+                    </span>
                 </div>
-                <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#f87171] leading-none">5</div>
-                    <div className="text-[12px] text-[#6b7280] mt-1.5">Failed</div>
-                </div>
-                <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#fbbf24] leading-none">3</div>
-                    <div className="text-[12px] text-[#6b7280] mt-1.5">Warnings</div>
-                </div>
-            </div>
+            )}
 
-            {checks.map((c, idx) => (
-                <div key={idx} className="mb-3.5">
-                    <div className="flex justify-between items-center text-[13px] mb-1.5 text-[#d4d8dd]">
-                        <span>{c.label}</span>
-                        <span className="inline-flex items-center py-[2px] px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap bg-[#1a2e1e] border border-[#2d5a35] text-[#4ade80]">Done</span>
+            {auditError && (
+                <div className="p-4 rounded-[10px] mb-4 bg-[#2a1515] border border-[#4a1f1f]">
+                    <div className="text-[13px] leading-[1.6] text-[#f87171] mb-3">{auditError}</div>
+                    <button
+                        onClick={onRetry}
+                        disabled={isRunning}
+                        aria-label="Retry audit"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === "Enter" && !isRunning && onRetry()}
+                        className="inline-flex items-center gap-1.5 py-2 px-4 rounded-[8px] text-[13px] font-medium border border-[#6b2525] bg-[#3a1515] text-[#fca5a5] hover:bg-[#4a1515] hover:border-[#8b2525] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        {isRunning ? (
+                            <>
+                                <div className="w-3.5 h-3.5 border-2 border-[#fca5a5] border-t-transparent rounded-full animate-spin" />
+                                Retrying…
+                            </>
+                        ) : (
+                            <>↺ Retry Audit</>
+                        )}
+                    </button>
+                </div>
+            )}
+
+            {stats && (
+                <>
+                    <div className="grid grid-cols-3 gap-2.5 mb-5">
+                        <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
+                            <div className="text-[26px] font-semibold font-sans text-[#4ade80] leading-none">{stats.pass}</div>
+                            <div className="text-[12px] text-[#6b7280] mt-1.5">Passed</div>
+                        </div>
+                        <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
+                            <div className="text-[26px] font-semibold font-sans text-[#f87171] leading-none">{stats.fail}</div>
+                            <div className="text-[12px] text-[#6b7280] mt-1.5">Failed</div>
+                        </div>
+                        <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
+                            <div className="text-[26px] font-semibold font-sans text-[#fbbf24] leading-none">{stats.warn}</div>
+                            <div className="text-[12px] text-[#6b7280] mt-1.5">Warnings</div>
+                        </div>
                     </div>
-                    <div className="h-1 bg-[#252830] rounded-[3px] overflow-hidden">
-                        <div className="h-full bg-[#4ade80] rounded-[3px] transition-all duration-500 ease-out" style={{ width: `${c.pct}%` }}></div>
-                    </div>
-                </div>
-            ))}
 
-            <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#0e1f12] border border-[#1e4025] text-[#4ade80]">
-                47 employees audited · {activeRulesCount} rules evaluated · 3 cross-document checks run
-            </div>
+                    {ruleBreakdown.map((rule) => {
+                        const total = rule.pass + rule.fail + rule.warn;
+                        const passPct = total > 0 ? Math.round((rule.pass / total) * 100) : 0;
+                        const hasFail = rule.fail > 0;
+                        const hasWarn = rule.warn > 0;
+                        const badgeCls = hasFail
+                            ? "bg-[#2a1515] border-[#4a1f1f] text-[#f87171]"
+                            : hasWarn
+                            ? "bg-[#241e10] border-[#4a3810] text-[#fbbf24]"
+                            : "bg-[#1a2e1e] border-[#2d5a35] text-[#4ade80]";
+                        const badgeLabel = hasFail ? `${rule.fail} Failed` : hasWarn ? `${rule.warn} Warn` : "All Pass";
+                        const barColor = hasFail ? "bg-[#f87171]" : hasWarn ? "bg-[#fbbf24]" : "bg-[#4ade80]";
+
+                        return (
+                            <div key={rule.key} className="mb-3.5">
+                                <div className="flex justify-between items-center text-[13px] mb-1.5 text-[#d4d8dd]">
+                                    <span>{rule.label}</span>
+                                    <span className={`inline-flex items-center py-[2px] px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap border ${badgeCls}`}>
+                                        {badgeLabel}
+                                    </span>
+                                </div>
+                                <div className="h-1 bg-[#252830] rounded-[3px] overflow-hidden">
+                                    <div
+                                        className={`h-full ${barColor} rounded-[3px] transition-all duration-500 ease-out`}
+                                        style={{ width: `${passPct}%` }}
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })}
+
+                    <div className="p-3 px-4 rounded-[10px] text-[13px] leading-[1.6] mt-4 mb-1 bg-[#0e1f12] border border-[#1e4025] text-[#4ade80]">
+                        {stats.total} employees audited · {activeRulesCount} rules evaluated · {stats.pass + stats.fail + stats.warn} total checks run
+                    </div>
+                </>
+            )}
 
             <div className="flex justify-between items-center mt-6">
                 <button
                     onClick={onPrev}
-                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#9ba3af] border border-[#2e323a] hover:border-[#444850] hover:text-[#d4d8dd]"
+                    disabled={isRunning}
+                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#9ba3af] border border-[#2e323a] hover:border-[#444850] hover:text-[#d4d8dd] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                     <ArrowLeft className="w-4 h-4 mr-1" /> Back
                 </button>
                 <button
                     onClick={onNext}
-                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#d4d8dd] border border-[#3a3f4a] hover:border-[#5a6070] hover:bg-[#252830]"
+                    disabled={isRunning || !auditReport}
+                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#d4d8dd] border border-[#3a3f4a] hover:border-[#5a6070] hover:bg-[#252830] disabled:opacity-35 disabled:cursor-not-allowed"
                 >
                     View report <ArrowRight className="w-4 h-4 ml-1" />
                 </button>
@@ -511,60 +884,202 @@ function RenderAudit({ onPrev, onNext, activeRulesCount }: { onPrev: () => void;
     );
 }
 
-function RenderReport({ onPrev }: { onPrev: () => void; }) {
-    const issues = [
-        { id: "E012", name: "Rajesh Gupta", issue: "PF contribution mismatch (10.5% vs 12%)", sev: "FAIL" },
-        { id: "E027", name: "Meena Iyer", issue: "Not found in PF challan", sev: "FAIL" },
-        { id: "E034", name: "Suresh Patil", issue: "Net salary 48% of gross (below 50%)", sev: "WARN" },
-        { id: "E041", name: "Anita Desai", issue: "PF deduction missing for March adjustment", sev: "FAIL" },
-        { id: "E019", name: "Vikram Rao", issue: "Salary rounded differently in PF challan", sev: "WARN" },
+type ReportFilter = "ALL" | "FAIL" | "WARN" | "PASS";
+
+function RenderReport({ auditReport, onPrev }: { auditReport: AuditReport | null; onPrev: () => void }) {
+    const [activeFilter, setActiveFilter] = useState<ReportFilter>("ALL");
+    const [activeRuleFilter, setActiveRuleFilter] = useState<string>("ALL");
+
+    const stats = auditReport?.stats;
+    const allResults: AuditResult[] = auditReport?.results ?? [];
+
+    const ruleKeys = React.useMemo(() => {
+        return [...new Set(allResults.map((r) => r.rule_key))];
+    }, [allResults]);
+
+    const filtered = React.useMemo(() => {
+        return allResults.filter((r) => {
+            const statusMatch = activeFilter === "ALL" || r.status === activeFilter;
+            const ruleMatch = activeRuleFilter === "ALL" || r.rule_key === activeRuleFilter;
+            return statusMatch && ruleMatch;
+        });
+    }, [allResults, activeFilter, activeRuleFilter]);
+
+    const filterTabs: { label: string; value: ReportFilter }[] = [
+        { label: "All", value: "ALL" },
+        { label: "Failed", value: "FAIL" },
+        { label: "Warnings", value: "WARN" },
+        { label: "Passed", value: "PASS" },
     ];
+
+    const statusCls = (status: string) => {
+        if (status === "FAIL") return "bg-[#2a1515] border-[#4a1f1f] text-[#f87171]";
+        if (status === "WARN") return "bg-[#241e10] border-[#4a3810] text-[#fbbf24]";
+        return "bg-[#1a2e1e] border-[#2d5a35] text-[#4ade80]";
+    };
+
+    if (!auditReport) {
+        return (
+            <>
+                <h2 className="text-[20px] font-semibold text-[#e2e5e9] mb-1.5 tracking-[-0.2px]">Audit Report</h2>
+                <p className="text-[13px] text-[#6b7280] mb-6">No report data available. Please run the audit first.</p>
+                <div className="flex justify-start mt-6">
+                    <button
+                        onClick={onPrev}
+                        className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1e2025] text-[#9ba3af] border border-[#2e323a] hover:border-[#444850] hover:text-[#d4d8dd]"
+                    >
+                        <ArrowLeft className="w-4 h-4 mr-1" /> Back
+                    </button>
+                </div>
+            </>
+        );
+    }
 
     return (
         <>
-            <h2 className="text-[20px] font-semibold text-[#e2e5e9] mb-1.5 tracking-[-0.2px]">Audit report — January 2024</h2>
-            <p className="text-[13px] text-[#6b7280] mb-6 leading-[1.6]">Executive summary generated. Review per-employee results below.</p>
+            <h2 className="text-[20px] font-semibold text-[#e2e5e9] mb-1.5 tracking-[-0.2px]">Audit Report</h2>
+            <p className="text-[13px] text-[#6b7280] mb-5 leading-[1.6]">
+                {auditReport.generated_at
+                    ? `Generated on ${new Date(auditReport.generated_at).toLocaleString()}`
+                    : "Executive summary and per-employee results below."}
+            </p>
 
-            <div className="grid grid-cols-4 gap-2.5 mb-4">
+            {/* Stats */}
+            <div className="grid grid-cols-4 gap-2.5 mb-5">
                 <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#9ba3af] leading-none">47</div>
+                    <div className="text-[26px] font-semibold font-sans text-[#9ba3af] leading-none">{stats?.total ?? 0}</div>
                     <div className="text-[12px] text-[#6b7280] mt-1.5">Employees</div>
                 </div>
                 <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#4ade80] leading-none">39</div>
+                    <div className="text-[26px] font-semibold font-sans text-[#4ade80] leading-none">{stats?.pass ?? 0}</div>
                     <div className="text-[12px] text-[#6b7280] mt-1.5">Passed</div>
                 </div>
                 <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#f87171] leading-none">5</div>
+                    <div className="text-[26px] font-semibold font-sans text-[#f87171] leading-none">{stats?.fail ?? 0}</div>
                     <div className="text-[12px] text-[#6b7280] mt-1.5">Failed</div>
                 </div>
                 <div className="p-4 bg-[#1e2025] border border-[#252830] rounded-[10px] text-center">
-                    <div className="text-[26px] font-semibold font-sans text-[#fbbf24] leading-none">3</div>
+                    <div className="text-[26px] font-semibold font-sans text-[#fbbf24] leading-none">{stats?.warn ?? 0}</div>
                     <div className="text-[12px] text-[#6b7280] mt-1.5">Warnings</div>
                 </div>
             </div>
 
-            <div className="bg-[#1e2025] border border-[#252830] rounded-[10px] p-4 mb-4 text-[13px] leading-[1.75] text-[#9ba3af]">
-                Audit covers January 2024 payroll for 47 employees. Five employees failed the PF contribution rule — their deduction does not match 12% of basic salary. Three employees show missing PF challan entries despite appearing in the salary sheet. Payment receipt is dated within the 15-day window. ESI rule was not evaluated this run.
+            {/* Gemini Executive Summary */}
+            {auditReport.summary && (
+                <div className="bg-[#1e2025] border border-[#252830] rounded-[10px] p-4 mb-5">
+                    <div className="text-[11px] font-semibold tracking-[0.07em] uppercase text-[#444850] mb-2 font-mono">
+                        Executive Summary (AI-Generated)
+                    </div>
+                    <p className="text-[13px] leading-[1.75] text-[#9ba3af] whitespace-pre-wrap">{auditReport.summary}</p>
+                </div>
+            )}
+
+            {/* Per audit-point summary */}
+            <div className="mb-4">
+                <div className="text-[11px] font-semibold tracking-[0.07em] uppercase text-[#444850] mb-2 font-mono">
+                    Audit Point Feedback
+                </div>
+                {ruleKeys.map((ruleKey) => {
+                    const ruleResults = allResults.filter((r) => r.rule_key === ruleKey);
+                    const passC = ruleResults.filter((r) => r.status === "PASS").length;
+                    const failC = ruleResults.filter((r) => r.status === "FAIL").length;
+                    const warnC = ruleResults.filter((r) => r.status === "WARN").length;
+                    const ruleName = ruleResults[0]?.rule_name ?? ruleKey;
+                    const overallStatus = failC > 0 ? "FAIL" : warnC > 0 ? "WARN" : "PASS";
+
+                    return (
+                        <div key={ruleKey} className="mb-2 p-3 px-4 bg-[#1e2025] border border-[#252830] rounded-[10px]">
+                            <div className="flex items-center justify-between mb-1">
+                                <span className="text-[13px] font-medium text-[#d4d8dd]">{ruleName}</span>
+                                <span className={`inline-flex items-center py-[3px] px-3 rounded-full text-[11px] font-medium whitespace-nowrap border ${statusCls(overallStatus)}`}>
+                                    {overallStatus}
+                                </span>
+                            </div>
+                            <div className="text-[12px] text-[#6b7280]">
+                                {passC} passed · {failC} failed · {warnC} warnings · {ruleResults.length} total checks
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
 
-            {issues.map((r, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 flex-wrap sm:flex-nowrap gap-2 px-[18px] bg-[#1e2025] border border-[#252830] rounded-[10px] mb-2">
-                    <div>
-                        <div>
-                            <span className="text-[13.5px] font-medium text-[#d4d8dd]">{r.name}</span>
-                            <span className="text-[12px] text-[#6b7280] ml-1.5 font-mono tracking-tight">{r.id}</span>
-                        </div>
-                        <div className="text-[12px] text-[#6b7280] mt-1">{r.issue}</div>
-                    </div>
-                    <span
-                        className={`inline-flex items-center py-[5px] px-[14px] rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 border ${r.sev === "FAIL" ? "bg-[#2a1515] border-[#4a1f1f] text-[#f87171]" : "bg-[#241e10] border-[#4a3810] text-[#fbbf24]"
-                            }`}
+            {/* Status + Rule filters */}
+            <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+                {filterTabs.map((tab) => (
+                    <button
+                        key={tab.value}
+                        aria-label={`Filter by ${tab.label}`}
+                        tabIndex={0}
+                        onClick={() => setActiveFilter(tab.value)}
+                        onKeyDown={(e) => e.key === "Enter" && setActiveFilter(tab.value)}
+                        className={`py-1 px-3 rounded-full text-[12px] font-medium border transition-all ${
+                            activeFilter === tab.value
+                                ? "bg-[#1a2535] border-[#2a4a6b] text-[#60a5fa]"
+                                : "bg-[#1e2025] border-[#252830] text-[#6b7280] hover:border-[#3a3f4a]"
+                        }`}
                     >
-                        {r.sev}
-                    </span>
-                </div>
-            ))}
+                        {tab.label}
+                    </button>
+                ))}
+                <div className="w-px h-4 bg-[#252830] mx-1" />
+                <button
+                    tabIndex={0}
+                    aria-label="Show all rules"
+                    onClick={() => setActiveRuleFilter("ALL")}
+                    onKeyDown={(e) => e.key === "Enter" && setActiveRuleFilter("ALL")}
+                    className={`py-1 px-3 rounded-full text-[12px] font-medium border transition-all ${
+                        activeRuleFilter === "ALL"
+                            ? "bg-[#1a2535] border-[#2a4a6b] text-[#60a5fa]"
+                            : "bg-[#1e2025] border-[#252830] text-[#6b7280] hover:border-[#3a3f4a]"
+                    }`}
+                >
+                    All Rules
+                </button>
+                {ruleKeys.map((key) => (
+                    <button
+                        key={key}
+                        tabIndex={0}
+                        aria-label={`Filter by rule ${key}`}
+                        onClick={() => setActiveRuleFilter(key)}
+                        onKeyDown={(e) => e.key === "Enter" && setActiveRuleFilter(key)}
+                        className={`py-1 px-3 rounded-full text-[12px] font-medium border transition-all ${
+                            activeRuleFilter === key
+                                ? "bg-[#1a2535] border-[#2a4a6b] text-[#60a5fa]"
+                                : "bg-[#1e2025] border-[#252830] text-[#6b7280] hover:border-[#3a3f4a]"
+                        }`}
+                    >
+                        {RULE_LABELS[key] ?? key}
+                    </button>
+                ))}
+            </div>
+
+            {/* Per-employee result rows */}
+            <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
+                {filtered.length === 0 && (
+                    <div className="py-6 text-center text-[13px] text-[#6b7280]">No results match the selected filters.</div>
+                )}
+                {filtered.map((r, idx) => (
+                    <div
+                        key={idx}
+                        className="flex items-start justify-between gap-2 p-3 px-[18px] bg-[#1e2025] border border-[#252830] rounded-[10px] flex-wrap sm:flex-nowrap"
+                    >
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-baseline gap-1.5 flex-wrap">
+                                <span className="text-[13.5px] font-medium text-[#d4d8dd]">{r.emp_name || "—"}</span>
+                                <span className="text-[11px] text-[#6b7280] font-mono tracking-tight">{r.emp_id}</span>
+                                <span className="text-[11px] text-[#444850]">·</span>
+                                <span className="text-[11px] text-[#6b7280]">{RULE_LABELS[r.rule_key] ?? r.rule_name}</span>
+                            </div>
+                            {r.message && (
+                                <div className="text-[12px] text-[#6b7280] mt-0.5 leading-[1.5]">{r.message}</div>
+                            )}
+                        </div>
+                        <span className={`inline-flex items-center py-[5px] px-[14px] rounded-full text-[12px] font-medium whitespace-nowrap shrink-0 border ${statusCls(r.status)}`}>
+                            {r.status}
+                        </span>
+                    </div>
+                ))}
+            </div>
 
             <div className="flex justify-between items-center mt-6">
                 <button
@@ -573,11 +1088,9 @@ function RenderReport({ onPrev }: { onPrev: () => void; }) {
                 >
                     <ArrowLeft className="w-4 h-4 mr-1" /> Back
                 </button>
-                <button
-                    className="py-2.5 px-[22px] rounded-[9px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 transition-all bg-[#1a2e1e] text-[#4ade80] border border-[#2d5a35] hover:bg-[#1f3823]"
-                >
-                    Get recommendations <ArrowRight className="w-4 h-4 ml-1 -rotate-45" />
-                </button>
+                <div className="text-[12px] text-[#6b7280]">
+                    Showing {filtered.length} of {allResults.length} checks
+                </div>
             </div>
         </>
     );

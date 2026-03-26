@@ -24,6 +24,8 @@ xlrd==2.0.1
 
 # Database
 sqlalchemy==2.0.30
+psycopg2-binary==2.9.9
+sqlalchemy-utils==0.41.2
 
 # Settings
 python-dotenv==1.0.1

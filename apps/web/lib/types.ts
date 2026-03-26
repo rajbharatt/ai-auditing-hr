@@ -16,6 +16,7 @@ export type PipelineStatus = {
   current_node: string;
   report_id?: number;
   errors?: string[];
+  uploads?: ClassifiedDocument[];
 };
 
 export type AuditResult = {
@@ -49,4 +50,23 @@ export type AuditRule = {
   description: string;
   rule_config: Record<string, unknown>;
   is_active: boolean;
+};
+
+export type ProcessSessionResponse = {
+  session_id: string;
+  status: "processing" | "complete" | "failed";
+  current_node: string;
+  errors: string[];
+  uploads: ClassifiedDocument[];
+};
+
+export type ExtractedDocumentData = {
+  session_id: string;
+  upload_id: number;
+  filename: string;
+  doc_type: string;
+  status: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  row_count: number;
 };
